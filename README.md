@@ -31,3 +31,7 @@ curl.exe -fsSI http://localhost:8080/
 ```
 
 Open [the portfolio](http://localhost:8080/) in a browser. The image is available on [Docker Hub](https://hub.docker.com/r/hammad1b/devops-a2/tags).
+
+## Webhook event notifications
+
+GitHub sends a JSON notification to the configured webhook endpoint when a branch is pushed or a pull request is opened or updated. The GitHub webhook delivery history records the event, request payload, and endpoint response. GitHub Actions separately runs the portfolio checks and Docker build.
