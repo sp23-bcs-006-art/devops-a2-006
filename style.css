@@ -1,0 +1,38 @@
+﻿* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f1f5fa;
+  color: #122746;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+.portfolio {
+  width: min(100% - 2rem, 48rem);
+  margin: clamp(2rem, 8vw, 6rem) auto;
+}
+
+.profile {
+  padding: clamp(1.5rem, 6vw, 4rem);
+  border-radius: 1rem;
+  background: #122746;
+  color: #fff;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.1;
+}
+
+.registration {
+  color: #d4e4fa;
+}
+
+.profile p:last-child {
+  max-width: 48ch;
+  margin-bottom: 0;
+}
