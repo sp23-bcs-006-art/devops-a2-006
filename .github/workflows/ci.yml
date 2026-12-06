@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out portfolio
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify index.html exists
+        run: |
+          if [[ ! -f index.html ]]; then
+            echo "::error::FAIL: index.html is missing."
+            exit 1
+          fi
+          echo "PASS: index.html exists."
+
+      - name: Verify nonempty HTML title
+        run: |
+          if ! grep -Eq '<title>[[:space:]]*[^[:space:]<][^<]*</title>' index.html; then
+            echo "::error::FAIL: index.html needs a nonempty title."
+            exit 1
+          fi
+          echo "PASS: A nonempty HTML title exists."
+
+      - name: Verify exact registration number
+        run: |
+          if ! grep -Eq '(^|[^[:alnum:]_-])SP23-BCS-006([^[:alnum:]_-]|$)' index.html; then
+            echo "::error::FAIL: Expected exact registration number SP23-BCS-006 in index.html."
+            exit 1
+          fi
+          echo "PASS: Registration number SP23-BCS-006 is present."
+
+      - name: Verify style.css exists and is linked
+        run: |
+          if [[ ! -f style.css ]] || ! grep -Eq '<link[[:space:]]+rel="stylesheet"[[:space:]]+href="style[.]css"[[:space:]]*/?>' index.html; then
+            echo "::error::FAIL: style.css must exist and be linked as a stylesheet."
+            exit 1
+          fi
+          echo "PASS: style.css exists and is linked."
+
+      - name: Verify student name
+        run: |
+          if ! grep -Fq 'Hammad Khan' index.html; then
+            echo "::error::FAIL: Hammad Khan is missing from index.html."
+            exit 1
+          fi
+          echo "PASS: Hammad Khan is present."
+
+      - name: Verify all four Labs topics
+        run: |
+          labs=$(sed -n '/<section class="labs"/,/<\/section>/p' index.html)
+          if ! grep -Fq '>Labs</h2>' <<< "$labs"; then
+            echo "::error::FAIL: Labs section heading is missing."
+            exit 1
+          fi
+          for topic in Git GitHub Docker 'GitHub Actions'; do
+            if ! grep -Fxq "<dt>$topic</dt>" <<< "$(sed 's/^[[:space:]]*//' <<< "$labs")"; then
+              echo "::error::FAIL: Labs is missing a separate $topic entry."
+              exit 1
+            fi
+          done
+          echo "PASS: Labs has separate Git, GitHub, Docker, and GitHub Actions entries."
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build pull request image
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: false
+          tags: devops-a2:pr-check
+
+      - name: Build and publish latest image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: true
+          tags: hammad1b/devops-a2:latest
